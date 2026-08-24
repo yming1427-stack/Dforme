@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>我要当老祖 · 游历陪跑</title>
+<title>我要当老祖 · 游历陪跑 v0.2</title>
 <style>
 :root{
   --bg:#121417; --panel:#1a1d21; --panel2:#20242a; --line:#2e333a;
@@ -22,7 +22,7 @@ button.primary{background:var(--accent);border-color:var(--accent);color:#fff;fo
 button.ghost{background:transparent}
 button.danger{color:var(--danger)}
 button:disabled{opacity:.45;cursor:not-allowed}
-.shell{max-width:1120px;margin:0 auto;padding:1rem 1rem 4rem}
+.shell{max-width:880px;margin:0 auto;padding:1rem 1rem 4rem}
 header{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1rem;margin-bottom:.8rem}
 header h1{font-size:1.1rem;font-weight:700}
 header .sub{color:var(--muted);font-size:.8rem;margin-right:auto}
@@ -32,8 +32,6 @@ header .sub{color:var(--muted);font-size:.8rem;margin-right:auto}
 .progress .p.done::before{background:var(--accent)}
 .progress .p.on{color:var(--fg);font-weight:650}
 .progress .p.on::before{background:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 28%,transparent)}
-.layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:1rem;align-items:start}
-@media(max-width:900px){.layout{grid-template-columns:1fr}.route-card{order:-1}}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--rad);padding:1rem}
 .panel + .panel{margin-top:1rem}
 .question{font-size:1.12rem;font-weight:700;margin-bottom:.35rem}
@@ -65,11 +63,6 @@ select,input[type=number],input[type=text]{background:var(--panel2);border:1px s
 details{margin-top:.7rem}
 details summary{cursor:pointer;color:var(--muted);font-size:.82rem;width:max-content}
 details .why{padding:.5rem .6rem;background:var(--panel2);border-radius:5px;margin-top:.4rem;font-size:.85rem;color:var(--muted)}
-.route-card{position:sticky;top:1rem}
-.route-card h3{font-size:.9rem;color:var(--muted);margin-bottom:.55rem;font-weight:600}
-.route-row{display:flex;justify-content:space-between;gap:.5rem;padding:.28rem 0;font-size:.86rem;border-bottom:1px dashed var(--line)}
-.route-row .k{color:var(--muted)}
-.route-row .v{font-weight:650;text-align:right}
 .stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:.7rem}
 .stat{background:var(--panel2);border-radius:6px;padding:.6rem}
 .stat label{display:flex;justify-content:space-between;font-size:.86rem;color:var(--muted);margin-bottom:.25rem}
@@ -84,12 +77,7 @@ details .why{padding:.5rem .6rem;background:var(--panel2);border-radius:5px;marg
 .step{counter-increment:step;display:flex;gap:.6rem;align-items:flex-start;padding:.45rem 0;border-bottom:1px solid var(--line);font-size:.9rem}
 .step:last-child{border-bottom:0}
 .step::before{content:counter(step);flex:none;width:1.4rem;height:1.4rem;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:700}
-.opts{display:flex;flex-direction:column;gap:.5rem}
-.opt-row{display:grid;grid-template-columns:1fr auto;gap:.5rem;align-items:center}
-.opt-row .row{gap:.3rem}
-.opt-row input[type=text]{min-width:0}
 footer{margin-top:2rem;color:var(--muted);font-size:.78rem;text-align:center}
-.hidden{display:none!important}
 .badge{display:inline-block;background:var(--accent);color:#fff;border-radius:999px;font-size:.72rem;padding:.05rem .5rem;margin-left:.35rem}
 @media(pointer:coarse){button{min-height:44px}input,select{font-size:16px}}
 </style>
@@ -98,58 +86,100 @@ footer{margin-top:2rem;color:var(--muted);font-size:.78rem;text-align:center}
 <div class="shell">
 <header>
   <h1>我要当老祖 · 游历陪跑</h1>
-  <span class="sub">v0.1 · 一问一答式引导</span>
+  <span class="sub">v0.2 · 大体系 + 事件流</span>
   <button class="ghost danger" id="resetBtn">重新开始</button>
 </header>
 <div class="progress" id="progress"></div>
-<div class="layout">
-  <main id="panel"></main>
-  <aside class="route-card panel" id="route"></aside>
-</div>
+<main id="panel"></main>
 <footer id="footer"></footer>
 </div>
 <script src="data.js"></script>
 <script>
 (() => {
 const D = window.LZ_DATA;
-const ELEMENTS = D.elements, FORMS = D.forms, QUAL = D.qualities, ATTRS = D.attrs;
+const ELEMENTS = D.elements, FORMS = D.forms, QUAL = D.qualities;
 const ROWS = 6, COLS = 7, TOTAL = ROWS * COLS;
-const KEY = 'laozu-guide-v0.1';
+const KEY = 'laozu-guide-v0.2';
+const EL_COLOR = { 1:'var(--el1)',2:'var(--el2)',3:'var(--el3)',4:'var(--el4)',5:'var(--el5)',6:'var(--el6)',7:'var(--el7)',8:'var(--el8)' };
 const STEPS = [
-  { id: 'start', label: '开局' },
+  { id: 'systems', label: '大体系' },
   { id: 'stats', label: '加点' },
   { id: 'gongfa', label: '功法长老' },
   { id: 'pet', label: '宠物' },
-  { id: 'artifacts', label: '法宝建议' },
-  { id: 'backpack', label: '背包排布' },
-  { id: 'shen', label: '神通' }
+  { id: 'events', label: '局内事件' }
 ];
-const EL_COLOR = { 1:'var(--el1)',2:'var(--el2)',3:'var(--el3)',4:'var(--el4)',5:'var(--el5)',6:'var(--el6)',7:'var(--el7)',8:'var(--el8)' };
-const ROUTE_FORM = { 2:'输出',3:'生命辅助',4:'生命辅助',5:'防御',6:'输出',7:'输出',8:'防御',9:'生命辅助',0:'均衡' };
+const EXTRA_TALENTS = [
+  { id: 'x1', name: '金道胎', element: 1, desc: '决定金系大体系', kind: 'element' },
+  { id: 'x2', name: '木道胎', element: 2, desc: '决定木系大体系', kind: 'element' },
+  { id: 'x3', name: '水道胎', element: 3, desc: '决定水系大体系', kind: 'element' },
+  { id: 'x4', name: '火道胎', element: 4, desc: '决定火系大体系', kind: 'element' },
+  { id: 'x5', name: '土道胎', element: 5, desc: '决定土系大体系', kind: 'element' },
+  { id: 'x6', name: '雷道胎', element: 6, desc: '决定雷系大体系', kind: 'element' },
+  { id: 'x7', name: '邪道胎', element: 7, desc: '决定邪系大体系', kind: 'element' },
+  { id: 'x8', name: '体道胎', element: 8, desc: '决定体系大体系', kind: 'element' },
+  { id: 'x9', name: '处变不惊', desc: '非摆盘类天赋，效果待补充', kind: 'unknown' }
+];
+const GONGFA = [
+  { name: '万业迷踪法', element: 2, tag: '闪避回血' },
+  { name: '无影金锋咒', element: 1, tag: '高速爆发' },
+  { name: '拜火誓咒', element: 4, tag: '灼烧复活' },
+  { name: '凌霜三舞', element: 3, tag: '减益削弱' },
+  { name: '地龙震魄功', element: 5, tag: '群体破防' }
+];
+const ELDERS = [
+  { name: '蛊神', element: 2, tag: '木系毒流核心' },
+  { name: '白虎', element: 1, tag: '金系爆发核心' },
+  { name: '祝融', element: 4, tag: '火系灼烧重生' },
+  { name: '玄冥', element: 3, tag: '水系减益辅助' },
+  { name: '土地', element: 5, tag: '土系破防辅助' },
+  { name: '灵山巫祖', element: 2, tag: '木系替补' },
+  { name: '杨戬', element: 1, tag: '金系替补' },
+  { name: '韩湘子', element: 2, tag: '木系替补' },
+  { name: '嫦娥', element: 0, tag: '通用替补' },
+  { name: '瓶灵', element: 0, tag: '通用替补' }
+];
+const SHEN_POOL = [
+  { name: '无影', element: 2, tag: '闪避' },
+  { name: '回春', element: 2, tag: '回血' },
+  { name: '润物', element: 2, tag: '续航' },
+  { name: '混元', element: 2, tag: '综合' },
+  { name: '锋芒', element: 1, tag: '爆发' },
+  { name: '殒锋', element: 1, tag: '爆发' },
+  { name: '凝罡', element: 1, tag: '强化' },
+  { name: '锐意', element: 1, tag: '增伤' },
+  { name: '祭生', element: 4, tag: '重生' },
+  { name: '燃尽', element: 4, tag: '灼烧' },
+  { name: '炎爆', element: 4, tag: '爆发' },
+  { name: '乐涌', element: 4, tag: '增益' },
+  { name: '喧天', element: 4, tag: '增益' }
+];
+const GOLD_PETS = [];
 const DEFAULT_STATE = {
-  step: 1,
+  stepId: 'systems',
+  systems: [],
   talents: [null, null, null, null],
-  system: null,
+  customTalents: [],
   direction: null,
+  base: { atk: 0, hp: 0, def: 0, spd: 0 },
   points: 100,
-  alloc: { atk: 55, hp: 20, def: 15, spd: 10 },
-  gongfa: [],
+  alloc: { atk: 35, hp: 25, def: 15, spd: 25 },
   gongfaPick: null,
-  elders: [],
   elderPick: null,
-  pets: [],
+  elderStars: {},
   petPick: null,
+  pets: GOLD_PETS.slice(),
+  eventCount: 41,
+  eventIndex: 0,
+  events: [],
+  pickedArtifacts: [],
+  pickedShen: [],
   backpackMode: 'normal',
-  locked: [39, 40, 41],
-  loadout: [],
+  locked: [],
   placements: [],
-  shen: [],
-  shenHistory: [],
-  actual: {},
-  noArtifacts: false
+  actual: {}
 };
 let state = load();
-let shenText = '';
+let eventMode = '';
 
 function load() {
   try {
@@ -166,13 +196,13 @@ function formName(id) { return FORMS[id] || '其他'; }
 function elName(id) { return ELEMENTS[id] || '未知'; }
 function qName(id) { return QUAL[id] ? QUAL[id].name : '?'; }
 function qColor(id) { return QUAL[id] ? QUAL[id].color : '#888'; }
+function allTalents() { return [...D.talents, ...EXTRA_TALENTS]; }
 function chipText(e) { return elName(e.el) + '-' + formName(e.form) + '-' + (e.shape ? e.shape.size : '?') + '-' + qName(e.q); }
-function routeLabel(f) { return ROUTE_FORM[f] || '均衡'; }
 function talentFormScore() {
   const score = {};
   for (const id of state.talents) {
-    const t = D.talents.find(x => x.id === id);
-    if (!t) continue;
+    const t = allTalents().find(x => x.id === id);
+    if (!t || !t.form) continue;
     score[t.form] = (score[t.form] || 0) + t.value / 100;
   }
   return score;
@@ -190,78 +220,26 @@ function defaultDirection() {
   for (const [f, n] of Object.entries(counts)) if (n > bestN) { best = +f; bestN = n; }
   return best;
 }
-function recommendSystem(form) {
-  const counts = {};
-  for (const e of D.equips) {
-    if (e.q !== 5 || e.form !== form) continue;
-    counts[e.el] = (counts[e.el] || 0) + 1;
+function recommendSystemFromTalents() {
+  const out = [];
+  for (const id of state.talents) {
+    const t = allTalents().find(x => x.id === id);
+    if (t && t.element && !out.includes(t.element)) out.push(t.element);
   }
-  let best = 1, bestN = 0;
-  for (const [el, n] of Object.entries(counts)) if (n > bestN) { best = +el; bestN = n; }
-  return best;
+  return out.slice(0, 2);
 }
-function bestTalent(id) { return D.talents.find(t => t.id === id); }
+function routeLabel(f) { return {2:'输出',3:'辅助',4:'辅助',5:'防御',6:'输出',7:'输出',8:'防御',9:'辅助'}[f] || '均衡'; }
 function recommendAlloc() {
-  const r = routeLabel(state.direction);
-  if (r === '防御') return { atk: 15, hp: 35, def: 40, spd: 10 };
-  if (r === '生命辅助') return { atk: 15, hp: 45, def: 25, spd: 15 };
-  return { atk: 55, hp: 15, def: 15, spd: 15 };
-}
-function scoreName(name, kind) {
-  let score = 0;
-  const n = String(name || '');
-  if (state.system && n.includes(elName(state.system))) score += 3;
-  if (state.direction && n.includes(formName(state.direction))) score += 3;
-  if (kind === 'elder' && state.direction) {
-    const alt = { 2:'剑',3:'乐',4:'异',5:'御',6:'枪',7:'刀',8:'锤',9:'幡' }[state.direction];
-    if (alt && n.includes(alt)) score += 3;
-  }
-  const r = routeLabel(state.direction);
-  if (r === '输出' && /攻|杀|破|剑|枪|刀/.test(n)) score += 1;
-  if (r === '防御' && /防|守|护|盾|锤|御/.test(n)) score += 1;
-  if (r === '生命辅助' && /命|血|愈|辅|乐|异|幡/.test(n)) score += 1;
-  return score;
-}
-function sortedOptions(list, kind) {
-  return list.map(x => ({ ...x, score: scoreName(x.name, kind) + (x.star ? x.star * 0.8 : 0) }))
-    .sort((a, b) => b.score - a.score || String(b.name).localeCompare(String(a.name), 'zh'));
-}
-function chipFor(e) {
-  return `<span class="chip"><span class="c" style="background:${qColor(e.q)}"></span><b>${chipText(e)}</b>${h(e.name)}</span>`;
-}
-function artifactsFor(form, redOnly, elMatch) {
-  return D.equips.filter(e => e.form === form && (redOnly ? e.q === 5 : e.q < 5))
-    .sort((a, b) => {
-      const ea = elMatch && a.el === state.system ? 1 : 0;
-      const eb = elMatch && b.el === state.system ? 1 : 0;
-      return (eb - ea) || (b.q - a.q) || (b.tier - a.tier);
-    });
+  const sys = state.systems;
+  if (sys.includes(1)) return { atk: 50, hp: 10, def: 10, spd: 30 };
+  if (sys.includes(2)) return { atk: 25, hp: 35, def: 10, spd: 30 };
+  if (sys.includes(4)) return { atk: 35, hp: 35, def: 10, spd: 20 };
+  if (sys.includes(3) || sys.includes(5)) return { atk: 15, hp: 35, def: 30, spd: 20 };
+  if (sys.includes(6)) return { atk: 40, hp: 15, def: 15, spd: 30 };
+  return { atk: 35, hp: 25, def: 15, spd: 25 };
 }
 function shapeOf(e) { return e.shape || { cells: [[0,0]], size: 1 }; }
-function pickLoadout(capacity) {
-  const out = [];
-  const reds = artifactsFor(state.direction, true, true);
-  const kinds = reds.slice(0, 2);
-  for (const e of kinds) out.push({ ...e, count: 2 });
-  const normals = artifactsFor(state.direction, false, true);
-  for (const e of normals) {
-    if (out.length >= 14) break;
-    out.push({ ...e, count: 1 });
-  }
-  const placed = [];
-  let used = 0;
-  for (const item of out) {
-    const n = item.q === 5 ? Math.min(2, item.count) : 1;
-    for (let i = 0; i < n; i++) {
-      const shape = shapeOf(item);
-      if (used + shape.size > capacity) break;
-      placed.push({ ...item, instance: i + 1 });
-      used += shape.size;
-    }
-    if (used >= capacity) break;
-  }
-  return placed;
-}
+function availableCells() { return TOTAL - new Set(state.locked).size; }
 function place(items, lockedSet) {
   const grid = new Set(lockedSet);
   const placements = [];
@@ -281,408 +259,321 @@ function place(items, lockedSet) {
   }
   return placements;
 }
-function availableCells() {
-  return TOTAL - new Set(state.locked).size;
+function arrangeFromPicked() {
+  const items = state.pickedArtifacts.map(p => {
+    if (p.equip) return p.equip;
+    const hit = D.equips.find(e => e.name === p.name);
+    return hit || { name: p.name, el: 0, form: 0, q: 1, tier: 1, shape: null };
+  });
+  return place(items, new Set(state.locked));
 }
-function defaultLocked(mode) {
-  return mode === 'vip' ? [] : [39, 40, 41];
+function artifactCandidates() {
+  const sys = state.systems;
+  const dir = state.direction || defaultDirection();
+  return D.equips.filter(e => e.form === dir && (sys.length === 0 || sys.includes(e.el)))
+    .sort((a, b) => (b.q - a.q) || (b.tier - a.tier)).slice(0, 12);
 }
-function renderProgress() {
-  const idx = STEPS.findIndex(s => s.id === state.stepId || s.id === (state.stepId || 'start'));
-  document.getElementById('progress').innerHTML = STEPS.map((s, i) =>
-    `<div class="p ${i < idx ? 'done' : ''} ${i === idx ? 'on' : ''}">${s.label}</div>`).join('');
-}
-function renderRoute() {
-  const g = state.gongfa.find(x => x.name === state.gongfaPick);
-  const e = state.elders.find(x => x.name === state.elderPick);
-  const p = state.pets.find(x => x.name === state.petPick);
-  document.getElementById('route').innerHTML = `
-    <h3>当前路线</h3>
-    <div class="route-row"><span class="k">体系</span><span class="v">${state.system ? elName(state.system) : '未选'}</span></div>
-    <div class="route-row"><span class="k">发展方向</span><span class="v">${state.direction ? formName(state.direction) + ' · ' + routeLabel(state.direction) : '未选'}</span></div>
-    <div class="route-row"><span class="k">加点</span><span class="v">${state.alloc.atk}攻 / ${state.alloc.hp}命 / ${state.alloc.def}防 / ${state.alloc.spd}速</span></div>
-    <div class="route-row"><span class="k">功法</span><span class="v">${h(state.gongfaPick || state.actual.gongfa || '待选')}${state.actual.gongfa ? '<span class="badge">实际</span>' : ''}</span></div>
-    <div class="route-row"><span class="k">长老</span><span class="v">${h(state.elderPick || state.actual.elder || '待选')}${e && e.star ? ' · ' + e.star + '星' : ''}${state.actual.elder ? '<span class="badge">实际</span>' : ''}</span></div>
-    <div class="route-row"><span class="k">宠物</span><span class="v">${h(state.petPick || state.actual.pet || '待选')}${state.actual.pet ? '<span class="badge">实际</span>' : ''}</span></div>
-    <div class="route-row"><span class="k">法宝</span><span class="v">${state.noArtifacts ? '一个都没选' : (state.actual.artifacts || '按推荐')}${state.actual.artifacts ? '<span class="badge">实际</span>' : ''}</span></div>
-    <div class="route-row"><span class="k">神通</span><span class="v">${state.shenHistory.length ? '已选 ' + state.shenHistory.length + ' 个' : '待选'}</span></div>
-    <div class="route-row"><span class="k">背包</span><span class="v">${availableCells()} / ${TOTAL} 格</span></div>
-  `;
+function shenCandidates() {
+  const sys = state.systems;
+  return SHEN_POOL.filter(s => sys.length === 0 || sys.includes(s.element));
 }
 function nav(i) {
-  const idx = STEPS.findIndex(s => s.id === state.stepId || s.id === (state.stepId || 'start'));
+  const idx = STEPS.findIndex(s => s.id === state.stepId);
   const next = Math.max(0, Math.min(STEPS.length - 1, idx + i));
   set({ stepId: STEPS[next].id });
 }
 function render() {
-  renderProgress(); renderRoute(); renderStep(); renderFooter();
+  renderProgress(); renderStep(); renderFooter();
 }
 function renderFooter() {
-  document.getElementById('footer').innerHTML = `数据版本 ${h(D.resourceVersion || '-')} · 功法 / 长老 / 宠物 / 神通词库待补充，当前为规则建议 · 数据仅存本机浏览器`;
+  document.getElementById('footer').innerHTML = `v0.2 · 数据版本 ${h(D.resourceVersion || '-')} · 功法/长老/宠物/神通词库为已收集部分，可继续补充 · 数据仅存本机`;
+}
+function renderProgress() {
+  const idx = STEPS.findIndex(s => s.id === state.stepId);
+  document.getElementById('progress').innerHTML = STEPS.map((s, i) =>
+    `<div class="p ${i < idx ? 'done' : ''} ${i === idx ? 'on' : ''}">${s.label}</div>`).join('');
 }
 function renderStep() {
-  const id = state.stepId || 'start';
   const el = document.getElementById('panel');
-  if (id === 'start') return renderStart(el);
-  if (id === 'stats') return renderStats(el);
-  if (id === 'gongfa') return renderGongfa(el);
-  if (id === 'pet') return renderPet(el);
-  if (id === 'artifacts') return renderArtifacts(el);
-  if (id === 'backpack') return renderBackpack(el);
-  if (id === 'shen') return renderShen(el);
+  if (state.stepId === 'systems') return renderSystems(el);
+  if (state.stepId === 'stats') return renderStats(el);
+  if (state.stepId === 'gongfa') return renderGongfa(el);
+  if (state.stepId === 'pet') return renderPet(el);
+  if (state.stepId === 'events') return renderEvents(el);
 }
-function renderStart(el) {
-  const formScore = talentFormScore();
+function renderSystems(el) {
   const bestForm = bestFormFromTalents() || state.direction || defaultDirection();
-  const recSystem = recommendSystem(bestForm);
-  const rec = [];
-  for (const [f, v] of Object.entries(formScore)) rec.push(`${formName(+f)}+${v.toFixed(1)}分`);
+  const recSystems = recommendSystemFromTalents();
+  const talentOpts = allTalents().slice().sort((a, b) => (b.value || 0) - (a.value || 0));
   el.innerHTML = `
     <div class="panel">
-      <div class="question">第 1 步 · 这局弟子的天赋词条是哪些？</div>
-      <div class="hint">词条由游戏随机生成、不可更改。看到几个选几个，选错或漏选也能继续。</div>
-      <div class="row" style="margin-bottom:.9rem">
-        <button class="primary" id="autoStart">我不确定，帮我推荐</button>
-        <button class="ghost" id="skipTalents">先跳过天赋</button>
+      <div class="question">第 1 步 · 先定大体系</div>
+      <div class="hint">金木水火土雷体邪是开局就要定的大体系，最多选 2 个（混搭）。带“道胎”的天赋基本决定大体系，会自动带上。</div>
+      <div class="grid-btns">
+        ${Object.entries(ELEMENTS).map(([k, name]) => `
+          <button class="${state.systems.includes(+k) ? 'on' : ''} ${recSystems.includes(+k) ? 'best' : ''}" data-sys="${k}">${name}${recSystems.includes(+k) ? '<span class="badge">推荐</span>' : ''}</button>`).join('')}
       </div>
+      <div class="note">已选大体系：${state.systems.length ? state.systems.map(x => elName(x)).join(' + ') : '还没选'}。可混搭，例如“土 + 木”。</div>
+      <div class="question" style="margin-top:1.1rem">这局弟子的天赋词条</div>
+      <div class="hint">选到“金道胎 / 木道胎”这类词条会自动带上对应大体系；“处变不惊”等词条先记录，效果待补充。</div>
       <div class="stats-grid">
         ${[1,2,3,4].map(i => `
-          <div class="stat">
-            <label>天赋 ${i} <select id="talent${i}">
-              <option value="">未设 / 没看到</option>
-              ${D.talents.slice().sort((a,b)=>(b.quality-a.quality)||(b.value-a.value)).map(t =>
-                `<option value="${t.id}" ${state.talents[i-1] === t.id ? 'selected' : ''}>${h(t.name)}（${formName(t.form)} ${t.value/100}%）</option>`).join('')}
-            </select></label>
-          </div>`).join('')}
+          <div class="stat"><label>天赋 ${i} <select id="talent${i}">
+            <option value="">未设 / 没看到</option>
+            ${talentOpts.map(t => `<option value="${t.id}" ${state.talents[i-1] === t.id ? 'selected' : ''}>${h(t.name)}${t.element ? '（' + elName(t.element) + '道胎）' : t.form ? '（' + formName(t.form) + '）' : ''}</option>`).join('')}
+          </select></label></div>`).join('')}
       </div>
-      <div class="note">推荐方向：${rec.length ? rec.join('，') : '未选词条时按红宝分布推荐'}</div>
-      <div class="question" style="margin-top:1.1rem">选择发展方向</div>
-      <div class="hint">决定后续功法、长老、宠物、法宝建议的主线。带“推荐”的是当前最佳。</div>
+      <div class="row" style="margin-top:.6rem">
+        <input type="text" id="customTalent" placeholder="没收录的天赋词条（例如：处变不惊）">
+        <button id="addCustomTalent">记录</button>
+      </div>
+      ${state.customTalents.length ? `<div class="chips">${state.customTalents.map(n => `<span class="chip">${h(n)}</span>`).join('')}</div>` : ''}
+      <div class="question" style="margin-top:1.1rem">局内法宝类型（发展方向）</div>
+      <div class="hint">大体系定下来之后，局内刷出的法宝类型按这个方向走。带“推荐”的是当前最佳。</div>
       <div class="grid-btns">
         ${Object.entries(FORMS).filter(([k]) => +k !== 0).map(([k, name]) => `
           <button class="${state.direction === +k ? 'on' : ''} ${bestForm === +k ? 'best' : ''}" data-dir="${k}">${name}${bestForm === +k ? '<span class="badge">推荐</span>' : ''}</button>`).join('')}
       </div>
-      <div class="question" style="margin-top:1.1rem">选择体系</div>
-      <div class="hint">体系影响局内法宝刷出偏好。${state.direction ? `当前方向 ${formName(state.direction)} 的红宝中，“${elName(recSystem)}”系最多。` : '先选方向后会自动推荐体系。'}</div>
-      <div class="grid-btns">
-        ${Object.entries(ELEMENTS).map(([k, name]) => `
-          <button class="${state.system === +k ? 'on' : ''} ${recSystem === +k ? 'best' : ''}" data-sys="${k}">${name}${recSystem === +k ? '<span class="badge">推荐</span>' : ''}</button>`).join('')}
-      </div>
-      <div class="note" style="margin-top:.8rem"><b>实际选择</b>：上面点按钮会自动记录；如果实际选的方向/体系不在上面，在这里填：</div>
-      <div class="row" style="margin-bottom:.6rem">
-        <input type="text" id="actualStart" placeholder="例如：剑 + 木（实际选的）" value="${h(state.actual.start || '')}">
-        <button id="saveActualStart">记录实际选择</button>
-      </div>
-      <details><summary>为什么这么推荐</summary><div class="why">天赋词条直接放大对应形态的基础数值；体系主要决定局内法宝偏好和相邻加成，建议优先选“当前方向红宝数量最多的体系”，更容易凑出完整套路。</div></details>
+      <details><summary>为什么这样定</summary><div class="why">大体系决定功法、长老、宠物、神通和法宝刷出偏好；“道胎”词条直接锁定大体系。方向决定局内优先拿哪类法宝，例如金系可走“刀主枪辅”的高速爆发。</div></details>
     </div>
-    <div class="actions">
-      <button onclick="LZ.nav(-1)" disabled>上一步</button>
-      <button class="primary next" onclick="LZ.nav(1)">下一步 · 加点</button>
-    </div>`;
+    <div class="actions"><button class="primary next" onclick="LZ.nav(1)">下一步 · 加点</button></div>`;
+  el.querySelectorAll('[data-sys]').forEach(b => b.addEventListener('click', () => {
+    const k = +b.dataset.sys;
+    let systems = state.systems.slice();
+    if (systems.includes(k)) systems = systems.filter(x => x !== k);
+    else { if (systems.length < 2) systems.push(k); }
+    set({ systems });
+  }));
   for (let i = 1; i <= 4; i++) {
     el.querySelector(`#talent${i}`).addEventListener('change', e => {
-      const talents = [...state.talents]; talents[i - 1] = e.target.value ? +e.target.value : null;
+      const talents = [...state.talents]; talents[i - 1] = e.target.value ? e.target.value : null;
+      const t = allTalents().find(x => x.id === e.target.value);
+      let systems = state.systems.slice();
+      if (t && t.element && !systems.includes(t.element) && systems.length < 2) systems.push(t.element);
       const best = bestFormFromTalents() || state.direction;
-      set({ talents, direction: best, system: state.system || recommendSystem(best) });
+      set({ talents, systems, direction: best });
     });
   }
-  el.querySelector('#autoStart').addEventListener('click', () => {
-    const best = bestFormFromTalents() || defaultDirection();
-    const sys = recommendSystem(best);
-    set({ direction: best, system: sys, actual: { ...state.actual, start: `${formName(best)} + ${elName(sys)}` } });
-  });
-  el.querySelector('#skipTalents').addEventListener('click', () => {
-    const best = defaultDirection();
-    const sys = recommendSystem(best);
-    set({ direction: best, system: sys, actual: { ...state.actual, start: `${formName(best)} + ${elName(sys)}` } });
-  });
-  el.querySelectorAll('[data-dir]').forEach(b => b.addEventListener('click', () => {
-    const sys = state.system || recommendSystem(+b.dataset.dir);
-    set({ direction: +b.dataset.dir, system: sys, actual: { ...state.actual, start: `${formName(+b.dataset.dir)} + ${elName(sys)}` } });
-  }));
-  el.querySelectorAll('[data-sys]').forEach(b => b.addEventListener('click', () => {
-    const dir = state.direction || defaultDirection();
-    set({ system: +b.dataset.sys, actual: { ...state.actual, start: `${formName(dir)} + ${elName(+b.dataset.sys)}` } });
-  }));
-  el.querySelector('#saveActualStart').addEventListener('click', () => {
-    const v = el.querySelector('#actualStart').value.trim();
+  el.querySelector('#addCustomTalent').addEventListener('click', () => {
+    const v = el.querySelector('#customTalent').value.trim();
     if (!v) return;
-    set({ actual: { ...state.actual, start: v } });
+    if (!state.customTalents.includes(v)) set({ customTalents: [...state.customTalents, v] });
+    el.querySelector('#customTalent').value = '';
   });
+  el.querySelectorAll('[data-dir]').forEach(b => b.addEventListener('click', () => set({ direction: +b.dataset.dir })));
 }
 function renderStats(el) {
   const rec = recommendAlloc();
+  const sum = Object.values(state.alloc).reduce((a, b) => a + b, 0);
   el.innerHTML = `
     <div class="panel">
-      <div class="question">第 2 步 · 加点怎么分？</div>
-      <div class="hint">先填当前总点数，再拖动分配；拿不准就点“按推荐加点”。</div>
-      <div class="row" style="margin-bottom:.9rem">
-        <label class="chk">总点数 <input type="number" class="small-input" id="points" value="${state.points}" min="1" max="100000"></label>
-        <button class="primary" id="autoStats">按推荐加点</button>
+      <div class="question">第 2 步 · 随机初始四维 + 加点</div>
+      <div class="hint">先把系统随机给的四维填进来，再分配手动点数。</div>
+      <div class="stats-grid">
+        ${[['atk','攻击'],['hp','生命'],['def','防御'],['spd','速度']].map(([k, name]) => `
+          <div class="stat"><label>随机初始 ${name} <input type="number" class="small-input" id="base-${k}" value="${state.base[k]}" min="0"></label></div>`).join('')}
+      </div>
+      <div class="row" style="margin:.8rem 0">
+        <label class="chk">手动点数 <input type="number" class="small-input" id="points" value="${state.points}" min="1" max="100000"></label>
+        <button class="primary" id="autoStats">按推荐分配</button>
       </div>
       <div class="stats-grid">
         ${[['atk','攻击'],['hp','生命'],['def','防御'],['spd','速度']].map(([k, name]) => `
-          <div class="stat">
-            <label>${name} <b id="val-${k}">${state.alloc[k]}</b></label>
-            <input type="range" id="sl-${k}" min="0" max="${Math.max(1, state.points)}" value="${state.alloc[k]}">
-          </div>`).join('')}
+          <div class="stat"><label>${name} <b id="val-${k}">${state.alloc[k]}</b></label>
+          <input type="range" id="sl-${k}" min="0" max="${Math.max(1, state.points)}" value="${state.alloc[k]}"></div>`).join('')}
       </div>
-      <div class="note">当前合计 <span id="sum">${Object.values(state.alloc).reduce((a,b)=>a+b,0)}</span> / ${state.points} 点${routeLabel(state.direction) === '输出' ? ' · 推荐偏攻击，速度给 15 左右抢先手' : routeLabel(state.direction) === '防御' ? ' · 推荐偏生命防御，保证站场' : ' · 推荐生命为主，防御和速度均衡'}</div>
-      <div class="tip">滑杆拖到的数值就是你的实际加点；不按推荐的话，直接拖到自己的数值即可。</div>
-      <details><summary>为什么这么推荐</summary><div class="why">当前方向是${state.direction ? formName(state.direction) + '（' + routeLabel(state.direction) + '）' : '未选'}。输出路线优先攻击，防御路线优先生命/防御，辅助路线优先生命。具体收益公式后续拿到游戏数值后替换。</div></details>
+      <div class="note">手动点数合计 <span id="sum">${sum}</span> / ${state.points}。滑杆即你的实际加点；不按推荐直接拖即可。</div>
+      <details><summary>加点参考</summary><div class="why">攻略参考：先保证速度达标（PVE 180 / 金系爆发 200），再按体系分配：木系生命闪避、金系攻击爆伤、火系攻命对半、水土防御生命。</div></details>
     </div>
-    <div class="actions">
-      <button onclick="LZ.nav(-1)">上一步</button>
-      <button class="primary next" onclick="LZ.nav(1)">下一步 · 功法长老</button>
-    </div>`;
-  const sliders = ['atk','hp','def','spd'];
-  sliders.forEach(k => {
-    el.querySelector(`#sl-${k}`).addEventListener('input', e => {
-      const alloc = { ...state.alloc, [k]: +e.target.value };
-      set({ alloc });
-    });
+    <div class="actions"><button onclick="LZ.nav(-1)">上一步</button><button class="primary next" onclick="LZ.nav(1)">下一步 · 功法长老</button></div>`;
+  ['atk','hp','def','spd'].forEach(k => {
+    el.querySelector(`#base-${k}`).addEventListener('change', e => set({ base: { ...state.base, [k]: +e.target.value || 0 } }));
+    el.querySelector(`#sl-${k}`).addEventListener('input', e => set({ alloc: { ...state.alloc, [k]: +e.target.value } }));
   });
   el.querySelector('#points').addEventListener('change', e => set({ points: Math.max(1, +e.target.value || 1) }));
-  el.querySelector('#autoStats').addEventListener('click', () => set({ alloc: rec }));
-}
-function optionEditor(root, kind) {
-  const key = kind === 'gongfa' ? 'gongfa' : kind === 'elder' ? 'elders' : 'pets';
-  const list = state[key];
-  const sorted = sortedOptions(list, kind);
-  root.querySelectorAll('.remove').forEach(b => b.addEventListener('click', () => {
-    const i = +b.dataset.i; const next = list.filter((_, j) => j !== i);
-    const nextState = { [key]: next };
-    if (kind === 'gongfa') nextState.gongfaPick = state.gongfaPick === list[i].name ? null : state.gongfaPick;
-    if (kind === 'elder') nextState.elderPick = state.elderPick === list[i].name ? null : state.elderPick;
-    if (kind === 'pet') nextState.petPick = state.petPick === list[i].name ? null : state.petPick;
-    set(nextState);
-  }));
-  root.querySelectorAll('.add-opt').forEach(b => b.addEventListener('click', () => {
-    const inp = root.querySelector(`.new-${kind}`);
-    const name = (inp ? inp.value : '').trim();
-    if (!name) return;
-    const star = kind === 'elder' ? parseInt(root.querySelector('.new-elder-star')?.value || '1', 10) : 1;
-    set({ [key]: [...list, { name, star }] });
-    if (inp) inp.value = '';
-  }));
-  root.querySelectorAll('.pick-opt').forEach(b => b.addEventListener('click', () => {
-    const name = b.dataset.name;
-    const nextState = {};
-    nextState.actual = { ...state.actual, [kind]: name };
-    if (kind === 'gongfa') nextState.gongfaPick = name;
-    if (kind === 'elder') nextState.elderPick = name;
-    if (kind === 'pet') nextState.petPick = name;
-    set(nextState);
-  }));
-  root.querySelectorAll('.skip-opt').forEach(b => b.addEventListener('click', () => set({ [b.dataset.key]: null })));
-  root.querySelectorAll('.save-actual').forEach(b => b.addEventListener('click', () => {
-    const inp = root.querySelector(`.new-actual-${kind}`);
-    const v = (inp ? inp.value : '').trim();
-    if (!v) return;
-    set({ actual: { ...state.actual, [kind]: v } });
-  }));
-  return sorted;
-}
-function renderGongfa(el) {
-  const sorted = sortedOptions(state.gongfa, 'gongfa');
-  const elders = sortedOptions(state.elders, 'elder');
-  el.innerHTML = `
-    <div class="panel">
-      <div class="question">第 3 步 · 这轮功法、长老怎么选？</div>
-      <div class="hint">把本轮出现的选项名称填进来，工具按“体系 + 形态 + 路线”匹配打分。不知道填什么就先填名字试试。</div>
-      <div id="gongfaBlock">
-      <h3 style="margin:.4rem 0 .4rem">功法</h3>
-      <div class="row" style="margin-bottom:.5rem">
-        <input type="text" class="new-gongfa" placeholder="例如：金身诀、剑意心法…">
-        <button class="add-opt">添加</button>
-      </div>
-      ${state.gongfa.length ? sorted.map(o => `
-        <div class="list-item">
-          <div class="grow"><div class="name">${h(o.name)}</div></div>
-          <span class="score">匹配 ${o.score.toFixed(1)}</span>
-          <button class="pick-opt ${state.gongfaPick === o.name ? 'primary' : ''}" data-name="${h(o.name)}">${state.gongfaPick === o.name ? '已选' : '实际选它'}</button>
-          <button class="remove" data-i="${state.gongfa.indexOf(o)}">删</button>
-        </div>`).join('') : '<div class="hint">暂无可选项。若这轮还没到功法界面，可直接下一步。</div>'}
-      <div class="row" style="margin-top:.5rem">
-        <input type="text" class="new-actual-gongfa" placeholder="实际选的功法（没列出时填）" value="${h(state.actual.gongfa || '')}">
-        <button class="save-actual">记录实际选择</button>
-      </div>
-      </div>
-      <h3 style="margin:.9rem 0 .4rem">长老（含星级）</h3>
-      <div id="elderBlock">
-      <div class="row" style="margin-bottom:.5rem">
-        <input type="text" class="new-elder" placeholder="例如：太上长老">
-        <select class="new-elder-star">${[1,2,3,4,5].map(s => `<option value="${s}" ${s===3?'selected':''}>${s}星</option>`).join('')}</select>
-        <button class="add-opt">添加</button>
-      </div>
-      ${state.elders.length ? elders.map(o => `
-        <div class="list-item">
-          <div class="grow"><div class="name">${h(o.name)} · ${o.star}星</div></div>
-          <span class="score">匹配 ${o.score.toFixed(1)}</span>
-          <button class="pick-opt ${state.elderPick === o.name ? 'primary' : ''}" data-name="${h(o.name)}">${state.elderPick === o.name ? '已选' : '实际选它'}</button>
-          <button class="remove" data-i="${state.elders.indexOf(o)}">删</button>
-        </div>`).join('') : '<div class="hint">暂无可选项。若这轮还没到长老界面，可直接下一步。</div>'}
-      <div class="row" style="margin-top:.5rem">
-        <input type="text" class="new-actual-elder" placeholder="实际选的长老（没列出时填）" value="${h(state.actual.elder || '')}">
-        <button class="save-actual">记录实际选择</button>
-      </div>
-      </div>
-      <details><summary>为什么这么推荐</summary><div class="why">优先找名称里带当前体系（${state.system ? elName(state.system) : '?'}）、形态（${state.direction ? formName(state.direction) : '?'}）或路线关键词的功法；长老在名称相近时优先高星级。等你有真实功法/长老数据表，这里会升级成精确评分。</div></details>
-    </div>
-    <div class="actions">
-      <button onclick="LZ.nav(-1)">上一步</button>
-      <button class="primary next" onclick="LZ.nav(1)">下一步 · 宠物</button>
-    </div>`;
-  optionEditor(el.querySelector('#gongfaBlock'), 'gongfa');
-  optionEditor(el.querySelector('#elderBlock'), 'elder');
-  const pickers = [['gongfaPick', state.gongfa], ['elderPick', state.elders]];
-  if (sorted.length) el.querySelector('.pick-opt') && null;
-}
-function renderPet(el) {
-  const sorted = sortedOptions(state.pets, 'pet');
-  el.innerHTML = `
-    <div class="panel">
-      <div class="question">第 4 步 · 宠物选哪个？</div>
-      <div class="hint">宠物可调整空间小，主要按“路线 + 体系”匹配。</div>
-      <div class="row" style="margin-bottom:.5rem">
-        <input type="text" class="new-pet" placeholder="例如：剑灵、玄龟、火凤…">
-        <button class="add-opt">添加</button>
-      </div>
-      ${state.pets.length ? sorted.map(o => `
-        <div class="list-item">
-          <div class="grow"><div class="name">${h(o.name)}</div></div>
-          <span class="score">匹配 ${o.score.toFixed(1)}</span>
-          <button class="pick-opt ${state.petPick === o.name ? 'primary' : ''}" data-name="${h(o.name)}">${state.petPick === o.name ? '已选' : '实际选它'}</button>
-          <button class="remove" data-i="${state.pets.indexOf(o)}">删</button>
-        </div>`).join('') : '<div class="hint">暂无可选项。若不记得/还没到宠物界面，先跳过。</div>'}
-      <div class="row" style="margin-top:.5rem">
-        <input type="text" class="new-actual-pet" placeholder="实际选的宠物（没列出时填）" value="${h(state.actual.pet || '')}">
-        <button class="save-actual">记录实际选择</button>
-      </div>
-      <div class="note">当前路线是“${state.direction ? routeLabel(state.direction) : '未选'}”。${state.direction ? (routeLabel(state.direction) === '输出' ? '输出路线优先选加攻击/增伤的宠物' : routeLabel(state.direction) === '防御' ? '防御路线优先选加生命/护盾的宠物' : '辅助路线优先选加生命/治疗效果的宠物') : ''}名称匹配不上时，选星级/等级最高的那只。</div>
-    </div>
-    <div class="actions">
-      <button onclick="LZ.nav(-1)">上一步</button>
-      <button class="primary next" onclick="LZ.nav(1)">下一步 · 法宝建议</button>
-    </div>`;
-  optionEditor(el, 'pet');
-}
-function renderArtifacts(el) {
-  const dir = state.direction || defaultDirection();
-  const sys = state.system || recommendSystem(dir);
-  const early = artifactsFor(dir, false, true).slice(0, 12);
-  const reds = artifactsFor(dir, true, true).slice(0, 8);
-  el.innerHTML = `
-    <div class="panel">
-      <div class="question">第 5 步 · 局内法宝优先级</div>
-      <div class="hint">开局合成红宝前，背包里“法宝偏好”会偏向你拿得多的形态/体系。前期先喂偏好，别混搭。</div>
-      <div class="note"><b>当前法宝偏好：${elName(sys)}系 + ${formName(dir)}形态。</b>优先级：同形态 > 同体系 > 高品阶；红宝前尽量只攒这一个组合。</div>
-      <div class="row" style="margin-top:.7rem;margin-bottom:.4rem">
-        <button class="${state.noArtifacts ? '' : 'primary'}" id="wantArtifacts">按推荐拿法宝</button>
-        <button class="${state.noArtifacts ? 'primary' : ''}" id="noArtifacts">这局一个都不选</button>
-      </div>
-      <div class="row" style="margin-bottom:.6rem">
-        <input type="text" id="actualArtifacts" placeholder="实际拿的法宝（没列出时填，可逗号分隔）" value="${h(state.actual.artifacts || '')}">
-        <button id="saveActualArtifacts">记录实际</button>
-      </div>
-      ${state.noArtifacts ? '<div class="warn note">已标记“一个都不选”，排布步骤会直接跳过，不会强制你选法宝。</div>' : ''}
-      <h3 style="margin:.6rem 0 .35rem">前期优先拿（绿→橙，合成红宝前）</h3>
-      <div class="list-panel">
-        ${early.map(e => `<div class="list-item"><div class="grow">${chipFor(e)}<div class="sub">${h(e.feature)}</div></div><span class="score">${e.el === sys ? '体系匹配' : '形态匹配'}</span></div>`).join('')}
-      </div>
-      <h3 style="margin:1rem 0 .35rem">红宝合成目标（同形态优先）</h3>
-      <div class="list-panel">
-        ${reds.map(e => `<div class="list-item"><div class="grow">${chipFor(e)}<div class="sub">${h(e.feature)}</div></div><span class="score">${e.el === sys ? '体系匹配' : '形态匹配'}</span></div>`).join('')}
-      </div>
-      <details><summary>为什么前期要喂法宝偏好</summary><div class="why">游戏根据“背包内同类法宝数量”倾斜后续随机产出。先集中拿${elName(sys)}系${formName(dir)}，红宝和材料更容易往这个方向刷；等红宝成型后再按技能相邻加成微调。</div></details>
-    </div>
-    <div class="actions">
-      <button onclick="LZ.nav(-1)">上一步</button>
-      <button class="primary next" onclick="LZ.nav(1)">下一步 · 背包排布</button>
-    </div>`;
-  el.querySelector('#wantArtifacts').addEventListener('click', () => set({ noArtifacts: false }));
-  el.querySelector('#noArtifacts').addEventListener('click', () => set({ noArtifacts: true }));
-  el.querySelector('#saveActualArtifacts').addEventListener('click', () => {
-    const v = el.querySelector('#actualArtifacts').value.trim();
-    if (!v) return;
-    set({ actual: { ...state.actual, artifacts: v }, noArtifacts: false });
+  el.querySelector('#autoStats').addEventListener('click', () => {
+    const p = state.points;
+    const a = {
+      atk: Math.round(p * rec.atk / 100),
+      hp: Math.round(p * rec.hp / 100),
+      def: Math.round(p * rec.def / 100),
+      spd: Math.max(0, p - Math.round(p * rec.atk / 100) - Math.round(p * rec.hp / 100) - Math.round(p * rec.def / 100))
+    };
+    set({ alloc: a });
   });
 }
-function renderBackpack(el) {
-  const locked = new Set(state.locked);
-  const cells = Array.from({ length: TOTAL }, (_, i) => i);
+function renderGongfa(el) {
+  const sys = state.systems;
+  const gongfa = GONGFA.filter(g => sys.length === 0 || sys.includes(g.element));
+  const elders = ELDERS.filter(g => sys.length === 0 || sys.includes(g.element));
+  const bestGongfa = gongfa[0] ? gongfa[0].name : '';
+  const bestElder = elders.slice().sort((a, b) => (state.elderStars[b.name] || 3) - (state.elderStars[a.name] || 3))[0];
+  el.innerHTML = `
+    <div class="panel">
+      <div class="question">第 3 步 · 功法、长老直接选</div>
+      <div class="hint">当前大体系：${sys.length ? sys.map(x => elName(x)).join(' + ') : '未选'}。下面只列出对应体系的功法/长老。</div>
+      <h3 style="margin:.5rem 0 .4rem">功法（已收录）</h3>
+      ${gongfa.length ? gongfa.map(g => `
+        <div class="list-item"><div class="grow"><div class="name">${h(g.name)}</div><div class="sub">${elName(g.element)} · ${h(g.tag)}</div></div>
+        <button class="pick-gongfa ${state.gongfaPick === g.name ? 'primary' : ''}" data-name="${h(g.name)}">${state.gongfaPick === g.name ? '已选' : '实际选它'}</button></div>`).join('') : '<div class="hint">该体系功法数据还没收录，可先用下方补充。</div>'}
+      <h3 style="margin:1rem 0 .4rem">长老（含星级）</h3>
+      ${elders.length ? elders.map(g => `
+        <div class="list-item"><div class="grow"><div class="name">${h(g.name)}</div><div class="sub">${elName(g.element)} · ${h(g.tag)}</div></div>
+        <select class="star" data-name="${h(g.name)}">${[1,2,3,4,5].map(s => `<option value="${s}" ${(state.elderStars[g.name] || 3) === s ? 'selected' : ''}>${s}星</option>`).join('')}</select>
+        <button class="pick-elder ${state.elderPick === g.name ? 'primary' : ''}" data-name="${h(g.name)}">${state.elderPick === g.name ? '已选' : '实际选它'}</button></div>`).join('') : '<div class="hint">该体系长老数据还没收录，可先用下方补充。</div>'}
+      <div class="row" style="margin-top:.7rem">
+        <input type="text" id="extraOption" placeholder="补充没收录的功法/长老（带体系名更好）">
+        <button id="addExtra">记录补充</button>
+      </div>
+      ${state.customTalents.filter(n => !GONGFA.some(g => g.name === n) && !ELDERS.some(g => g.name === n)).length ? '<div class="chips">' + state.customTalents.map(n => `<span class="chip">${h(n)}</span>`).join('') + '</div>' : ''}
+    </div>
+    <div class="actions"><button onclick="LZ.nav(-1)">上一步</button><button class="primary next" onclick="LZ.nav(1)">下一步 · 宠物</button></div>`;
+  el.querySelectorAll('.pick-gongfa').forEach(b => b.addEventListener('click', () => set({ gongfaPick: b.dataset.name })));
+  el.querySelectorAll('.pick-elder').forEach(b => b.addEventListener('click', () => set({ elderPick: b.dataset.name })));
+  el.querySelectorAll('.star').forEach(s => s.addEventListener('change', e => set({ elderStars: { ...state.elderStars, [e.target.dataset.name]: +e.target.value } })));
+  el.querySelector('#addExtra').addEventListener('click', () => {
+    const v = el.querySelector('#extraOption').value.trim();
+    if (!v) return;
+    const custom = state.customTalents.includes(v) ? state.customTalents : [...state.customTalents, v];
+    set({ customTalents: custom });
+    el.querySelector('#extraOption').value = '';
+  });
+}
+function renderPet(el) {
+  el.innerHTML = `
+    <div class="panel">
+      <div class="question">第 4 步 · 金色宠物</div>
+      <div class="hint">金色宠物数据待补充。下面先记录实际选择，之后有数据表再自动推荐。</div>
+      ${state.pets.length ? state.pets.map(p => `
+        <div class="list-item"><div class="grow"><div class="name">${h(p.name)}</div></div>
+        <button class="pick-pet ${state.petPick === p.name ? 'primary' : ''}" data-name="${h(p.name)}">${state.petPick === p.name ? '已选' : '实际选它'}</button></div>`).join('') : '<div class="hint">暂无金色宠物数据。可以把本轮出现的金色宠物名字填到下面。</div>'}
+      <div class="row" style="margin-top:.6rem">
+        <input type="text" id="newPet" placeholder="金色宠物名">
+        <button id="addPet">记录</button>
+      </div>
+    </div>
+    <div class="actions"><button onclick="LZ.nav(-1)">上一步</button><button class="primary next" onclick="LZ.nav(1)">下一步 · 局内事件</button></div>`;
+  el.querySelector('#addPet').addEventListener('click', () => {
+    const v = el.querySelector('#newPet').value.trim();
+    if (!v) return;
+    set({ pets: state.pets.some(p => p.name === v) ? state.pets : [...state.pets, { name: v }] });
+    el.querySelector('#newPet').value = '';
+  });
+  el.querySelectorAll('.pick-pet').forEach(b => b.addEventListener('click', () => set({ petPick: b.dataset.name })));
+}
+function renderEvents(el) {
+  const candidates = artifactCandidates();
+  const shens = shenCandidates();
+  const done = state.eventIndex;
   const placements = state.placements;
   const cellMap = new Map();
   for (const p of placements) for (const i of p.cells) cellMap.set(i, p);
+  const locked = new Set(state.locked);
   el.innerHTML = `
     <div class="panel">
-      <div class="question">第 6 步 · 背包格子和法宝排布</div>
-      <div class="hint">普通用户默认可额外开 3 格、特权卡额外开 6 格（具体以游戏为准）。点格子可手动改锁定，之后点“按推荐选法宝并排布”。</div>
-      ${state.noArtifacts ? '<div class="warn note">本局标记“一个都不选”，法宝排布跳过；点“下一步”继续神通即可。</div>' : ''}
-      <div class="row" style="margin-bottom:.7rem">
-        <button class="${state.backpackMode === 'normal' ? 'primary' : ''}" id="modeNormal">普通用户（+3 格）</button>
-        <button class="${state.backpackMode === 'vip' ? 'primary' : ''}" id="modeVip">特权卡（+6 格）</button>
-        <span class="tip">可用 <b>${availableCells()}</b> / ${TOTAL} 格</span>
+      <div class="question">第 5 步 · 局内事件（法宝 + 神通）</div>
+      <div class="hint">普通游历约 41 格事件（待确认，可改）。每个事件有法宝/神通就选，没有就跳过。每次拿法宝后自动重新排布。</div>
+      <div class="row" style="margin-bottom:.6rem">
+        <label class="chk">事件总数 <input type="number" class="small-input" id="eventCount" value="${state.eventCount}" min="1" max="200"></label>
+        <span class="tip">已完成 <b>${done}</b> / ${state.eventCount} · 已拿法宝 ${state.pickedArtifacts.length} 件 · 已选神通 ${state.pickedShen.length} 个</span>
       </div>
-      <div class="board" id="board">
-        ${cells.map(i => `
+      ${done >= state.eventCount ? '<div class="note">本局事件已全部记录，可以重新开始或继续调整背包。</div>' : `
+      <div class="note"><b>事件 ${done + 1} / ${state.eventCount}</b></div>
+      <div class="row" style="margin-bottom:.6rem">
+        <button class="${eventMode === 'artifact' ? 'primary' : ''}" id="modeArtifact">有法宝</button>
+        <button class="${eventMode === 'shen' ? 'primary' : ''}" id="modeShen">有神通</button>
+        <button class="ghost" id="skipEvent">直接跳过</button>
+      </div>
+      ${eventMode === 'artifact' ? `
+        <select id="artifactPick"><option value="">从推荐里选（按当前体系/方向）</option>${candidates.map(e => `<option value="${e.id}">${h(e.name)}（${chipText(e)}）</option>`).join('')}</select>
+        <div class="row" style="margin-top:.5rem">
+          <input type="text" id="artifactName" placeholder="没列出的法宝名">
+          <button class="primary" id="addArtifact">记录为已拿</button>
+        </div>
+        <div class="tip" style="margin-top:.4rem">推荐优先级：同大体系 > 同类型 > 高品阶。${state.systems.length ? '当前体系：' + state.systems.map(x => elName(x)).join(' + ') : ''}</div>` : ''}
+      ${eventMode === 'shen' ? `
+        <div class="chips">${shens.length ? shens.map(s => `<button class="chip shen-chip" data-name="${h(s.name)}">${h(s.name)}<span class="tip">${h(s.tag)}</span></button>`).join('') : '<span class="tip">该体系神通数据待补充</span>'}</div>
+        <div class="row" style="margin-top:.5rem">
+          <input type="text" id="shenName" placeholder="没列出的神通名">
+          <button class="primary" id="addShen">记录为已选</button>
+        </div>` : ''}`}
+      <h3 style="margin:1rem 0 .4rem">背包与排布</h3>
+      <div class="row" style="margin-bottom:.5rem">
+        <button class="${state.backpackMode === 'normal' ? 'primary' : ''}" id="modeNormal">普通（手动提前开 3 格）</button>
+        <button class="${state.backpackMode === 'vip' ? 'primary' : ''}" id="modeVip">特权（手动提前开 6 格）</button>
+        <span class="tip">可用 <b>${availableCells()}</b> / ${TOTAL} 格 · 点格子可手动开关</span>
+      </div>
+      <div class="board">
+        ${Array.from({length: TOTAL}, (_, i) => i).map(i => `
           <div class="cell ${locked.has(i) ? 'blocked' : ''}" data-i="${i}">
             ${cellMap.has(i) ? `<span class="n">${cellMap.get(i).step}</span><span class="id">${h(cellMap.get(i).item.name)}</span>` : ''}
           </div>`).join('')}
       </div>
-      <div class="row" style="margin:.6rem 0">
-        <button class="primary" id="autoArrange">按推荐选法宝并排布</button>
+      <div class="row" style="margin:.5rem 0">
+        <button class="primary" id="arrange">更新排布</button>
         <button id="copyList">复制法宝清单</button>
-        <button class="ghost" id="openOriginal">去原工具精确求解</button>
       </div>
       <div id="stepsBox"></div>
-      <div class="note">当前为“占格优先 + 左上角放置”的简易排布，用于试用；精确相邻加成求解会接原工具的算法。</div>
     </div>
-    <div class="actions">
-      <button onclick="LZ.nav(-1)">上一步</button>
-      <button class="primary next" onclick="LZ.nav(1)">下一步 · 神通</button>
-    </div>`;
-  el.querySelector('#modeNormal').addEventListener('click', () => set({ backpackMode: 'normal', locked: defaultLocked('normal') }));
-  el.querySelector('#modeVip').addEventListener('click', () => set({ backpackMode: 'vip', locked: defaultLocked('vip') }));
-  el.querySelectorAll('.cell').forEach(c => c.addEventListener('click', () => {
-    const i = +c.dataset.i;
-    const next = new Set(state.locked);
-    if (next.has(i)) next.delete(i); else next.add(i);
-    set({ locked: [...next].sort((a,b)=>a-b) });
-  }));
-  el.querySelector('#autoArrange').addEventListener('click', () => {
-    if (state.noArtifacts) {
-      set({ loadout: [], placements: [] });
-      el.querySelector('#stepsBox').innerHTML = '<div class="warn note">本局标记“一个都不选”，已跳过排布；需要恢复时回上一页点“按推荐拿法宝”。</div>';
-      return;
-    }
-    const cap = availableCells();
-    const items = pickLoadout(cap);
-    const placements = place(items, new Set(state.locked));
-    set({ loadout: items, placements });
-    renderStepsBox();
+    <div class="actions">${done >= state.eventCount ? '<button class="primary next" onclick="LZ.reset()">重新开始</button>' : '<button class="primary next" id="nextEvent">下一个事件</button>'}</div>`;
+  const bindBoard = () => {
+    el.querySelectorAll('.cell').forEach(c => c.addEventListener('click', () => {
+      const i = +c.dataset.i;
+      const next = new Set(state.locked);
+      if (next.has(i)) next.delete(i); else next.add(i);
+      set({ locked: [...next].sort((a,b)=>a-b) });
+    }));
+  };
+  bindBoard();
+  el.querySelector('#eventCount')?.addEventListener('change', e => set({ eventCount: Math.max(1, +e.target.value || 41) }));
+  el.querySelector('#modeArtifact')?.addEventListener('click', () => { eventMode = 'artifact'; render(); });
+  el.querySelector('#modeShen')?.addEventListener('click', () => { eventMode = 'shen'; render(); });
+  el.querySelector('#skipEvent')?.addEventListener('click', () => {
+    set({ events: [...state.events, { i: state.eventIndex, kind: 'skip' }], eventIndex: state.eventIndex + 1 });
   });
-  el.querySelector('#copyList').addEventListener('click', () => {
-    const lines = state.placements.map(p => `${p.step}. ${p.item.name}（${chipText(p.item)}）`);
+  el.querySelector('#addArtifact')?.addEventListener('click', () => {
+    const sel = el.querySelector('#artifactPick');
+    const name = el.querySelector('#artifactName').value.trim();
+    let picked;
+    if (sel.value) picked = D.equips.find(e => e.id === +sel.value);
+    else if (name) picked = { name, custom: true, el: 0, form: 0, q: 1, tier: 1, shape: null };
+    if (!picked) return;
+    const next = [...state.pickedArtifacts, { name: picked.name, equip: picked.custom ? null : picked }];
+    const events = [...state.events, { i: state.eventIndex, kind: 'artifact', name: picked.name }];
+    set({ pickedArtifacts: next, events, eventIndex: state.eventIndex + 1, placements: place(next.map(x => x.equip || x), new Set(state.locked)) });
+  });
+  el.querySelector('#addShen')?.addEventListener('click', () => {
+    const chip = el.querySelector('.shen-chip.on');
+    const name = chip ? chip.dataset.name : el.querySelector('#shenName').value.trim();
+    if (!name) return;
+    const next = state.pickedShen.includes(name) ? state.pickedShen : [...state.pickedShen, name];
+    const events = [...state.events, { i: state.eventIndex, kind: 'shen', name }];
+    set({ pickedShen: next, events, eventIndex: state.eventIndex + 1 });
+  });
+  el.querySelectorAll('.shen-chip').forEach(c => c.addEventListener('click', () => {
+    el.querySelectorAll('.shen-chip').forEach(x => x.classList.remove('on'));
+    c.classList.add('on');
+  }));
+  el.querySelector('#modeNormal')?.addEventListener('click', () => set({ backpackMode: 'normal' }));
+  el.querySelector('#modeVip')?.addEventListener('click', () => set({ backpackMode: 'vip' }));
+  el.querySelector('#arrange')?.addEventListener('click', () => set({ placements: arrangeFromPicked() }));
+  el.querySelector('#copyList')?.addEventListener('click', () => {
+    const lines = state.placements.map(p => `${p.step}. ${p.item.name}`);
     copy(lines.join('\n') || '暂无排布');
   });
-  el.querySelector('#openOriginal').addEventListener('click', () => {
-    window.open('https://fradwow.github.io/laozu-solver/', '_blank');
-  });
-  function renderStepsBox() {
-    const box = el.querySelector('#stepsBox');
-    if (!state.placements.length) { box.innerHTML = state.noArtifacts ? '<div class="hint">本局未选法宝，已跳过排布。</div>' : '<div class="hint">还没排布，先点“按推荐选法宝并排布”。</div>'; return; }
-    box.innerHTML = `<h3 style="margin:.5rem 0 .35rem">照着摆（${state.placements.length} 件 / 已用 ${state.placements.reduce((a,p)=>a+p.item.shape.size,0)} 格）</h3>
-      <div class="steps">${state.placements.map(p => `
-        <div class="step"><div><b>${h(p.item.name)}</b> · ${chipText(p.item)}<br><span class="tip">放在第 ${p.anchor[0]+1} 行第 ${p.anchor[1]+1} 列</span></div></div>`).join('')}</div>
-      ${state.loadout.length > state.placements.length ? `<div class="warn note">有 ${state.loadout.length - state.placements.length} 件放不下，背包容量有限，优先保红宝和高阶同形态。</div>` : ''}`;
-  }
-  renderStepsBox();
+  const nextBtn = el.querySelector('#nextEvent');
+  if (nextBtn) nextBtn.addEventListener('click', () => { if (state.eventIndex >= state.eventCount) return; render(); });
+  renderStepsBox(el);
+}
+function renderStepsBox(el) {
+  const box = el.querySelector('#stepsBox');
+  if (!state.placements.length) { box.innerHTML = state.pickedArtifacts.length ? '<div class="hint">已拿法宝还没排布，点“更新排布”。</div>' : '<div class="hint">还没拿法宝，事件有法宝时选上即可。</div>'; return; }
+  box.innerHTML = `<h3 style="margin:.5rem 0 .35rem">照着摆（${state.placements.length} 件 / 已用 ${state.placements.reduce((a,p)=>a+p.item.shape.size,0)} 格）</h3>
+    <div class="steps">${state.placements.map(p => `<div class="step"><div><b>${h(p.item.name)}</b><br><span class="tip">放第 ${p.anchor[0]+1} 行第 ${p.anchor[1]+1} 列</span></div></div>`).join('')}</div>`;
 }
 function copy(text) {
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
-  } else fallbackCopy(text);
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+  else fallbackCopy(text);
 }
 function fallbackCopy(text) {
   const ta = document.createElement('textarea');
@@ -690,73 +581,15 @@ function fallbackCopy(text) {
   try { document.execCommand('copy'); } catch (e) {}
   ta.remove();
 }
-function renderShen(el) {
-  const sorted = sortedOptions(state.shen, 'shen');
-  el.innerHTML = `
-    <div class="panel">
-      <div class="question">第 7 步 · 神通每次给什么就选什么</div>
-      <div class="hint">每次游戏弹出神通选项时，把看到的选项名称填进来；工具按当前路线给建议，并把这轮结果记到“已选历史”。</div>
-      <div class="row" style="margin-bottom:.5rem">
-        <input type="text" class="new-shen" placeholder="例如：落雷术、御剑诀…">
-        <button class="add-opt">添加本轮选项</button>
-      </div>
-      ${state.shen.length ? sorted.map(o => `
-        <div class="list-item">
-          <div class="grow"><div class="name">${h(o.name)}</div></div>
-          <span class="score">匹配 ${o.score.toFixed(1)}</span>
-          <button class="pick-opt ${state.shenHistory.includes(o.name) ? 'primary' : ''}" data-name="${h(o.name)}">${state.shenHistory.includes(o.name) ? '已选' : '实际选它'}</button>
-          <button class="remove" data-i="${state.shen.indexOf(o)}">删</button>
-        </div>`).join('') : '<div class="hint">暂无可选项。神通界面出现后再回来填。</div>'}
-      <div class="row" style="margin-top:.5rem;margin-bottom:.5rem">
-        <input type="text" id="actualShen" placeholder="实际选的神通（没列出时填）">
-        <button id="saveActualShen">记录实际选择</button>
-      </div>
-      ${state.shenHistory.length ? `
-        <h3 style="margin:1rem 0 .35rem">本轮已选神通</h3>
-        <div class="chips">${state.shenHistory.map(n => `<span class="chip">${h(n)}</span>`).join('')}</div>` : ''}
-      <details><summary>为什么这么推荐</summary><div class="why">当前路线：${state.direction ? formName(state.direction) + ' · ' + routeLabel(state.direction) : '未选'}。输出路线优先伤害/增伤，防御路线优先护盾/减伤，辅助路线优先治疗/增益。等有神通数据表后按技能倍率精确排序。</div></details>
-    </div>
-    <div class="actions">
-      <button onclick="LZ.nav(-1)">上一步</button>
-      <button class="primary next" id="endBtn">完成本局设置</button>
-    </div>`;
-  el.querySelector('.new-shen').addEventListener('keydown', e => { if (e.key === 'Enter') addShen(); });
-  el.querySelectorAll('.add-opt').forEach(b => b.addEventListener('click', addShen));
-  el.querySelectorAll('.pick-opt').forEach(b => b.addEventListener('click', () => {
-    const name = b.dataset.name;
-    if (!state.shenHistory.includes(name)) set({ shenHistory: [...state.shenHistory, name] });
-  }));
-  el.querySelectorAll('.remove').forEach(b => b.addEventListener('click', () => {
-    const i = +b.dataset.i;
-    const shen = state.shen.filter((_, j) => j !== i);
-    set({ shen });
-  }));
-  el.querySelector('#saveActualShen').addEventListener('click', () => {
-    const v = el.querySelector('#actualShen').value.trim();
-    if (!v) return;
-    const next = state.shenHistory.includes(v) ? state.shenHistory : [...state.shenHistory, v];
-    set({ shenHistory: next, actual: { ...state.actual, shen: v } });
-    el.querySelector('#actualShen').value = '';
-  });
-  el.querySelector('#endBtn').addEventListener('click', () => {
-    const route = document.getElementById('route');
-    route.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    alert('本局配置已保存在本机浏览器。中途退出后再打开，会从当前步骤继续。');
-  });
-  function addShen() {
-    const name = el.querySelector('.new-shen').value.trim();
-    if (!name) return;
-    set({ shen: [...state.shen, { name, star: 1 }] });
-  }
-}
-window.LZ = { nav };
-document.getElementById('resetBtn').addEventListener('click', () => {
+window.LZ = { nav, reset: () => {
   if (confirm('清空本局全部配置？此操作不可撤销。')) {
     localStorage.removeItem(KEY);
     state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+    eventMode = '';
     save(); render();
   }
-});
+} };
+document.getElementById('resetBtn').addEventListener('click', () => window.LZ.reset());
 render();
 })();
 </script>
