@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>我要当老祖 · 游历陪跑 v0.2</title>
+<title>我要当老祖 · 游历陪跑 v0.21</title>
 <style>
 :root{
   --bg:#121417; --panel:#1a1d21; --panel2:#20242a; --line:#2e333a;
@@ -86,14 +86,14 @@ footer{margin-top:2rem;color:var(--muted);font-size:.78rem;text-align:center}
 <div class="shell">
 <header>
   <h1>我要当老祖 · 游历陪跑</h1>
-  <span class="sub">v0.2 · 大体系 + 事件流</span>
+  <span class="sub">v0.21 · 词条清单 + 事件流</span>
   <button class="ghost danger" id="resetBtn">重新开始</button>
 </header>
 <div class="progress" id="progress"></div>
 <main id="panel"></main>
 <footer id="footer"></footer>
 </div>
-<script src="data.js"></script>
+<script src="data.js?v=20260824"></script>
 <script>
 (() => {
 const D = window.LZ_DATA;
@@ -299,7 +299,7 @@ function render() {
   renderProgress(); renderStep(); renderFooter();
 }
 function renderFooter() {
-  document.getElementById('footer').innerHTML = `v0.2 · 数据版本 ${h(D.resourceVersion || '-')} · 功法/长老/宠物/神通词库为已收集部分，可继续补充 · 数据仅存本机`;
+  document.getElementById('footer').innerHTML = `v0.21 · 数据版本 ${h(D.resourceVersion || '-')} · 词条可勾选记录，功法/长老/宠物词库可继续补充 · 数据仅存本机`;
 }
 function renderProgress() {
   const idx = STEPS.findIndex(s => s.id === state.stepId);
