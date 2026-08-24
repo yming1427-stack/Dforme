@@ -73,6 +73,8 @@ details .why{padding:.5rem .6rem;background:var(--panel2);border-radius:5px;marg
 .board .cell.blocked{background:repeating-linear-gradient(45deg,transparent,transparent 3px,var(--line) 3px,var(--line) 6px);color:var(--muted)}
 .board .cell .n{position:absolute;top:1px;left:2px;font-size:.5rem;color:#ffffffcc}
 .board .cell .id{font-size:.52rem;font-weight:700;text-align:center;padding:0 1px;max-width:100%;overflow:hidden}
+.board .cell.piece{color:#fff;font-weight:700;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.45)}
+.board .cell.piece .id{font-weight:800;text-shadow:0 1px 2px rgba(0,0,0,.55)}
 .steps{counter-reset:step}
 .step{counter-increment:step;display:flex;gap:.6rem;align-items:flex-start;padding:.45rem 0;border-bottom:1px solid var(--line);font-size:.9rem}
 .step:last-child{border-bottom:0}
@@ -101,6 +103,7 @@ const ELEMENTS = D.elements, FORMS = D.forms, QUAL = D.qualities;
 const ROWS = 6, COLS = 7, TOTAL = ROWS * COLS;
 const KEY = 'laozu-guide-v0.2';
 const EL_COLOR = { 1:'var(--el1)',2:'var(--el2)',3:'var(--el3)',4:'var(--el4)',5:'var(--el5)',6:'var(--el6)',7:'var(--el7)',8:'var(--el8)' };
+const PIECE_COLORS = ['#e8590c','#1c7ed6','#2f9e44','#9c36f5','#d6336c','#0ca678','#f08c00','#4263eb','#e03131','#7048e8','#12b886','#f76707','#1098ad','#a61e4d','#5c940d'];
 const STEPS = [
   { id: 'systems', label: '大体系' },
   { id: 'stats', label: '加点' },
@@ -121,9 +124,6 @@ const EXTRA_TALENTS = [
   { name: '火灵体', element: 4 }, { name: '土灵体', element: 5 },
   { name: '全能大师' }, { name: '闯关圣壁' }, { name: '闯关玄刃' }, { name: '战无不胜' },
   { name: '竞技圣壁' }, { name: '竞技利刃' }, { name: '竞技玄刃' },
-  { name: '锋芒' }, { name: '怒魂' }, { name: '裂甲' }, { name: '趁虚' }, { name: '无影' },
-  { name: '回春' }, { name: '生机' }, { name: '进化' }, { name: '霜降' }, { name: '寒流' },
-  { name: '千钧' }, { name: '撼锤' },
   { name: '莲花化神' }, { name: '灵珠转世' }, { name: '离火化身' }, { name: '离火传承' },
   { name: '异仙转世' }, { name: '刀仙转世' }, { name: '乐仙转世' }, { name: '锤仙转世' }, { name: '幡仙转世' },
 ];
@@ -152,6 +152,7 @@ const SHEN_POOL = [
   { name: '润物', element: 2, tag: '续航' },
   { name: '混元', element: 2, tag: '综合' },
   { name: '锋芒', element: 1, tag: '爆发' },
+  { name: '怒魂', element: 1, tag: '爆发', prereq: '锋芒' },
   { name: '殒锋', element: 1, tag: '爆发' },
   { name: '凝罡', element: 1, tag: '强化' },
   { name: '锐意', element: 1, tag: '增伤' },
@@ -172,7 +173,9 @@ const DEFAULT_STATE = {
   points: 100,
   alloc: { atk: 35, hp: 25, def: 15, spd: 25 },
   gongfaPick: null,
+  gongfaOptions: [],
   elderPick: null,
+  elderOptions: [],
   elderStars: {},
   petPick: null,
   pets: GOLD_PETS.slice(),
@@ -182,6 +185,7 @@ const DEFAULT_STATE = {
   pickedArtifacts: [],
   pickedShen: [],
   backpackMode: 'normal',
+  manualOpened: [],
   locked: [],
   placements: [],
   actual: {}
@@ -198,7 +202,11 @@ function load() {
   } catch (e) { return JSON.parse(JSON.stringify(DEFAULT_STATE)); }
 }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
-function set(partial) { Object.assign(state, partial); save(); render(); }
+function set(partial) {
+  const y = partial.stepId ? 0 : window.scrollY;
+  Object.assign(state, partial); save(); render();
+  if (!partial.stepId && window.scrollY !== y) window.scrollTo(0, y);
+}
 function h(v) { return String(v ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
 function formName(id) { return FORMS[id] || '其他'; }
 function elName(id) { return ELEMENTS[id] || '未知'; }
@@ -242,14 +250,21 @@ function recommendSystemFromTalents() {
   return out.slice(0, 2);
 }
 function routeLabel(f) { return {2:'输出',3:'辅助',4:'辅助',5:'防御',6:'输出',7:'输出',8:'防御',9:'辅助'}[f] || '均衡'; }
-function recommendAlloc() {
+function recommendAlloc(base) {
   const sys = state.systems;
-  if (sys.includes(1)) return { atk: 50, hp: 10, def: 10, spd: 30 };
-  if (sys.includes(2)) return { atk: 25, hp: 35, def: 10, spd: 30 };
-  if (sys.includes(4)) return { atk: 35, hp: 35, def: 10, spd: 20 };
-  if (sys.includes(3) || sys.includes(5)) return { atk: 15, hp: 35, def: 30, spd: 20 };
-  if (sys.includes(6)) return { atk: 40, hp: 15, def: 15, spd: 30 };
-  return { atk: 35, hp: 25, def: 15, spd: 25 };
+  const a = { atk: 0, hp: 0, def: 0, spd: 0 };
+  let rest = state.points;
+  const b = base || state.base;
+  const needSpd = Math.max(0, 150 - b.spd);
+  const needHp = Math.max(0, 15000 - b.hp);
+  const fillSpd = () => { const v = Math.min(needSpd, rest); a.spd += v; rest -= v; };
+  const fillHp = () => { const v = Math.min(needHp, rest); a.hp += v; rest -= v; };
+  if (sys.includes(1)) { fillSpd(); a.atk += rest; }
+  else if (sys.includes(2)) { fillHp(); fillSpd(); a.atk += rest; }
+  else if (sys.includes(4)) { fillSpd(); const half = Math.floor(rest / 2); a.atk += half; a.hp += rest - half; }
+  else if (sys.includes(3) || sys.includes(5)) { fillSpd(); const half = Math.floor(rest / 2); a.def += half; a.hp += rest - half; }
+  else { fillSpd(); a.atk += rest; }
+  return a;
 }
 function shapeOf(e) { return e.shape || { cells: [[0,0]], size: 1 }; }
 function availableCells() { return TOTAL - new Set(state.locked).size; }
@@ -272,13 +287,13 @@ function place(items, lockedSet) {
   }
   return placements;
 }
-function arrangeFromPicked() {
+function arrangeFromPicked(lockedSet) {
   const items = state.pickedArtifacts.map(p => {
     if (p.equip) return p.equip;
     const hit = D.equips.find(e => e.name === p.name);
     return hit || { name: p.name, el: 0, form: 0, q: 1, tier: 1, shape: null };
   });
-  return place(items, new Set(state.locked));
+  return place(items, lockedSet || new Set(state.locked));
 }
 function artifactCandidates() {
   const sys = state.systems;
@@ -288,7 +303,7 @@ function artifactCandidates() {
 }
 function shenCandidates() {
   const sys = state.systems;
-  return SHEN_POOL.filter(s => sys.length === 0 || sys.includes(s.element));
+  return SHEN_POOL.filter(s => (sys.length === 0 || sys.includes(s.element)) && (!s.prereq || state.pickedShen.includes(s.prereq)));
 }
 function nav(i) {
   const idx = STEPS.findIndex(s => s.id === state.stepId);
@@ -317,7 +332,8 @@ function renderStep() {
 function renderSystems(el) {
   const bestForm = bestFormFromTalents() || state.direction || defaultDirection();
   const recSystems = recommendSystemFromTalents();
-  const talentOpts = allTalents().slice().sort((a, b) => (b.value || 0) - (a.value || 0));
+  let talentOpts = allTalents().slice().sort((a, b) => (b.value || 0) - (a.value || 0));
+  if (state.systems.length) talentOpts = talentOpts.filter(t => !t.element || state.systems.includes(t.element));
   el.innerHTML = `
     <div class="panel">
       <div class="question">第 1 步 · 先定大体系</div>
@@ -398,23 +414,23 @@ function renderStats(el) {
           <input type="range" id="sl-${k}" min="0" max="${Math.max(1, state.points)}" value="${state.alloc[k]}"></div>`).join('')}
       </div>
       <div class="note">手动点数合计 <span id="sum">${sum}</span> / ${state.points}。滑杆即你的实际加点；不按推荐直接拖即可。</div>
+      <div class="tip">推荐策略：金系先拉满速度 150 再全攻；木系先拉生命 15000 再补速度/攻击；火系速度后攻命对半；水土速度后防命对半。</div>
       <details><summary>加点参考</summary><div class="why">攻略参考：先保证速度达标（PVE 180 / 金系爆发 200），再按体系分配：木系生命闪避、金系攻击爆伤、火系攻命对半、水土防御生命。</div></details>
     </div>
     <div class="actions"><button onclick="LZ.nav(-1)">上一步</button><button class="primary next" onclick="LZ.nav(1)">下一步 · 功法长老</button></div>`;
   ['atk','hp','def','spd'].forEach(k => {
-    el.querySelector(`#base-${k}`).addEventListener('change', e => set({ base: { ...state.base, [k]: +e.target.value || 0 } }));
+    el.querySelector(`#base-${k}`).addEventListener('input', e => set({ base: { ...state.base, [k]: +e.target.value || 0 } }));
     el.querySelector(`#sl-${k}`).addEventListener('input', e => set({ alloc: { ...state.alloc, [k]: +e.target.value } }));
   });
   el.querySelector('#points').addEventListener('change', e => set({ points: Math.max(1, +e.target.value || 1) }));
   el.querySelector('#autoStats').addEventListener('click', () => {
-    const p = state.points;
-    const a = {
-      atk: Math.round(p * rec.atk / 100),
-      hp: Math.round(p * rec.hp / 100),
-      def: Math.round(p * rec.def / 100),
-      spd: Math.max(0, p - Math.round(p * rec.atk / 100) - Math.round(p * rec.hp / 100) - Math.round(p * rec.def / 100))
+    const base = {
+      atk: +el.querySelector('#base-atk').value || 0,
+      hp: +el.querySelector('#base-hp').value || 0,
+      def: +el.querySelector('#base-def').value || 0,
+      spd: +el.querySelector('#base-spd').value || 0
     };
-    set({ alloc: a });
+    set({ base, alloc: recommendAlloc(base) });
   });
 }
 function renderGongfa(el) {
@@ -431,11 +447,28 @@ function renderGongfa(el) {
       ${gongfa.length ? gongfa.map(g => `
         <div class="list-item"><div class="grow"><div class="name">${h(g.name)}</div><div class="sub">${elName(g.element)} · ${h(g.tag)}</div></div>
         <button class="pick-gongfa ${state.gongfaPick === g.name ? 'primary' : ''}" data-name="${h(g.name)}">${state.gongfaPick === g.name ? '已选' : '实际选它'}</button></div>`).join('') : '<div class="hint">该体系功法数据还没收录，可先用下方补充。</div>'}
+      <h3 style="margin:.8rem 0 .4rem">本轮实际功法选项</h3>
+      <div class="row" style="margin-bottom:.5rem">
+        <input type="text" id="newGongfa" placeholder="你实际看到的功法选项">
+        <button id="addGongfa">添加选项</button>
+      </div>
+      ${state.gongfaOptions.length ? state.gongfaOptions.map(g => `
+        <div class="list-item"><div class="grow"><div class="name">${h(g.name)}</div></div>
+        <button class="pick-gongfa ${state.gongfaPick === g.name ? 'primary' : ''}" data-name="${h(g.name)}">${state.gongfaPick === g.name ? '已选' : '实际选它'}</button></div>`).join('') : '<div class="hint">还没添加，先填你实际看到的功法选项。</div>'}
       <h3 style="margin:1rem 0 .4rem">长老（含星级）</h3>
       ${elders.length ? elders.map(g => `
         <div class="list-item"><div class="grow"><div class="name">${h(g.name)}</div><div class="sub">${elName(g.element)} · ${h(g.tag)}</div></div>
         <select class="star" data-name="${h(g.name)}">${[1,2,3,4,5].map(s => `<option value="${s}" ${(state.elderStars[g.name] || 3) === s ? 'selected' : ''}>${s}星</option>`).join('')}</select>
         <button class="pick-elder ${state.elderPick === g.name ? 'primary' : ''}" data-name="${h(g.name)}">${state.elderPick === g.name ? '已选' : '实际选它'}</button></div>`).join('') : '<div class="hint">该体系长老数据还没收录，可先用下方补充。</div>'}
+      <h3 style="margin:.8rem 0 .4rem">本轮实际长老选项</h3>
+      <div class="row" style="margin-bottom:.5rem">
+        <input type="text" id="newElder" placeholder="你实际看到的长老">
+        <select id="newElderStar">${[1,2,3,4,5].map(s => `<option ${s===3?'selected':''}>${s}星</option>`).join('')}</select>
+        <button id="addElder">添加选项</button>
+      </div>
+      ${state.elderOptions.length ? state.elderOptions.map(g => `
+        <div class="list-item"><div class="grow"><div class="name">${h(g.name)} · ${g.star}星</div></div>
+        <button class="pick-elder ${state.elderPick === g.name ? 'primary' : ''}" data-name="${h(g.name)}">${state.elderPick === g.name ? '已选' : '实际选它'}</button></div>`).join('') : '<div class="hint">还没添加，先填你实际看到的长老。</div>'}
       <div class="row" style="margin-top:.7rem">
         <input type="text" id="extraOption" placeholder="补充没收录的功法/长老（带体系名更好）">
         <button id="addExtra">记录补充</button>
@@ -446,6 +479,19 @@ function renderGongfa(el) {
   el.querySelectorAll('.pick-gongfa').forEach(b => b.addEventListener('click', () => set({ gongfaPick: b.dataset.name })));
   el.querySelectorAll('.pick-elder').forEach(b => b.addEventListener('click', () => set({ elderPick: b.dataset.name })));
   el.querySelectorAll('.star').forEach(s => s.addEventListener('change', e => set({ elderStars: { ...state.elderStars, [e.target.dataset.name]: +e.target.value } })));
+  el.querySelector('#addGongfa').addEventListener('click', () => {
+    const v = el.querySelector('#newGongfa').value.trim();
+    if (!v) return;
+    if (!state.gongfaOptions.some(g => g.name === v)) set({ gongfaOptions: [...state.gongfaOptions, { name: v }] });
+    el.querySelector('#newGongfa').value = '';
+  });
+  el.querySelector('#addElder').addEventListener('click', () => {
+    const v = el.querySelector('#newElder').value.trim();
+    if (!v) return;
+    const star = parseInt(el.querySelector('#newElderStar').value.replace('星', ''), 10) || 1;
+    if (!state.elderOptions.some(g => g.name === v)) set({ elderOptions: [...state.elderOptions, { name: v, star }] });
+    el.querySelector('#newElder').value = '';
+  });
   el.querySelector('#addExtra').addEventListener('click', () => {
     const v = el.querySelector('#extraOption').value.trim();
     if (!v) return;
@@ -480,6 +526,7 @@ function renderEvents(el) {
   const candidates = artifactCandidates();
   const shens = shenCandidates();
   const done = state.eventIndex;
+  const cur = state.events[state.eventIndex] || { i: state.eventIndex, artifacts: [], shen: [], skipped: false };
   const placements = state.placements;
   const cellMap = new Map();
   for (const p of placements) for (const i of p.cells) cellMap.set(i, p);
@@ -512,21 +559,26 @@ function renderEvents(el) {
           <input type="text" id="shenName" placeholder="没列出的神通名">
           <button class="primary" id="addShen">记录为已选</button>
         </div>` : ''}`}
+      ${cur.skipped ? '<div class="warn note">本事件已标记跳过。</div>' : ''}
+      ${cur.artifacts.length || cur.shen.length ? `<div class="chips" style="margin:.5rem 0">${cur.artifacts.map(n => `<span class="chip">法宝·${h(n)}</span>`).join('')}${cur.shen.map(n => `<span class="chip">神通·${h(n)}</span>`).join('')}</div>` : ''}
       <h3 style="margin:1rem 0 .4rem">背包与排布</h3>
       <div class="row" style="margin-bottom:.5rem">
         <button class="${state.backpackMode === 'normal' ? 'primary' : ''}" id="modeNormal">普通（手动提前开 3 格）</button>
         <button class="${state.backpackMode === 'vip' ? 'primary' : ''}" id="modeVip">特权（手动提前开 6 格）</button>
         <span class="tip">可用 <b>${availableCells()}</b> / ${TOTAL} 格 · 点格子可手动开关</span>
       </div>
+      ${state.placements.length ? `<div class="chips" style="margin:.4rem 0">${state.placements.map(p => `<span class="chip"><span class="c" style="background:${PIECE_COLORS[(p.step - 1) % PIECE_COLORS.length]}"></span>${p.step}. ${h(p.item.name)}</span>`).join('')}</div>` : ''}
       <div class="board">
         ${Array.from({length: TOTAL}, (_, i) => i).map(i => `
-          <div class="cell ${locked.has(i) ? 'blocked' : ''}" data-i="${i}">
+          <div class="cell ${locked.has(i) ? 'blocked' : ''} ${cellMap.has(i) ? 'piece' : ''}" data-i="${i}" ${cellMap.has(i) ? `style="background:${PIECE_COLORS[(cellMap.get(i).step - 1) % PIECE_COLORS.length]};border-color:#fff"` : ''}>
             ${cellMap.has(i) ? `<span class="n">${cellMap.get(i).step}</span><span class="id">${h(cellMap.get(i).item.name)}</span>` : ''}
           </div>`).join('')}
       </div>
       <div class="row" style="margin:.5rem 0">
         <button class="primary" id="arrange">更新排布</button>
+        <button class="primary" id="openCell">开 1 格</button>
         <button id="copyList">复制法宝清单</button>
+        <span class="tip">已手动开 ${state.manualOpened.length} / ${state.backpackMode === 'vip' ? 6 : 3} 格</span>
       </div>
       <div id="stepsBox"></div>
     </div>
@@ -541,10 +593,12 @@ function renderEvents(el) {
   };
   bindBoard();
   el.querySelector('#eventCount')?.addEventListener('change', e => set({ eventCount: Math.max(1, +e.target.value || 41) }));
-  el.querySelector('#modeArtifact')?.addEventListener('click', () => { eventMode = 'artifact'; render(); });
-  el.querySelector('#modeShen')?.addEventListener('click', () => { eventMode = 'shen'; render(); });
+  el.querySelector('#modeArtifact')?.addEventListener('click', () => { eventMode = 'artifact'; set({}); });
+  el.querySelector('#modeShen')?.addEventListener('click', () => { eventMode = 'shen'; set({}); });
   el.querySelector('#skipEvent')?.addEventListener('click', () => {
-    set({ events: [...state.events, { i: state.eventIndex, kind: 'skip' }], eventIndex: state.eventIndex + 1 });
+    const events = state.events.slice();
+    events[state.eventIndex] = { i: state.eventIndex, artifacts: [], shen: [], skipped: true };
+    set({ events });
   });
   el.querySelector('#addArtifact')?.addEventListener('click', () => {
     const sel = el.querySelector('#artifactPick');
@@ -554,16 +608,22 @@ function renderEvents(el) {
     else if (name) picked = { name, custom: true, el: 0, form: 0, q: 1, tier: 1, shape: null };
     if (!picked) return;
     const next = [...state.pickedArtifacts, { name: picked.name, equip: picked.custom ? null : picked }];
-    const events = [...state.events, { i: state.eventIndex, kind: 'artifact', name: picked.name }];
-    set({ pickedArtifacts: next, events, eventIndex: state.eventIndex + 1, placements: place(next.map(x => x.equip || x), new Set(state.locked)) });
+    const events = state.events.slice();
+    const cur = events[state.eventIndex] || { i: state.eventIndex, artifacts: [], shen: [], skipped: false };
+    cur.artifacts = [...(cur.artifacts || []), picked.name];
+    events[state.eventIndex] = cur;
+    set({ pickedArtifacts: next, events, placements: place(next.map(x => x.equip || x), new Set(state.locked)) });
   });
   el.querySelector('#addShen')?.addEventListener('click', () => {
     const chip = el.querySelector('.shen-chip.on');
     const name = chip ? chip.dataset.name : el.querySelector('#shenName').value.trim();
     if (!name) return;
     const next = state.pickedShen.includes(name) ? state.pickedShen : [...state.pickedShen, name];
-    const events = [...state.events, { i: state.eventIndex, kind: 'shen', name }];
-    set({ pickedShen: next, events, eventIndex: state.eventIndex + 1 });
+    const events = state.events.slice();
+    const cur = events[state.eventIndex] || { i: state.eventIndex, artifacts: [], shen: [], skipped: false };
+    cur.shen = [...(cur.shen || []), name];
+    events[state.eventIndex] = cur;
+    set({ pickedShen: next, events });
   });
   el.querySelectorAll('.shen-chip').forEach(c => c.addEventListener('click', () => {
     el.querySelectorAll('.shen-chip').forEach(x => x.classList.remove('on'));
@@ -572,12 +632,25 @@ function renderEvents(el) {
   el.querySelector('#modeNormal')?.addEventListener('click', () => set({ backpackMode: 'normal' }));
   el.querySelector('#modeVip')?.addEventListener('click', () => set({ backpackMode: 'vip' }));
   el.querySelector('#arrange')?.addEventListener('click', () => set({ placements: arrangeFromPicked() }));
+  el.querySelector('#openCell')?.addEventListener('click', () => {
+    const locked = [...state.locked].sort((a, b) => a - b);
+    if (!locked.length) return;
+    const open = locked[0];
+    const manualOpened = state.manualOpened.includes(open) ? state.manualOpened : [...state.manualOpened, open];
+    const nextLocked = locked.filter(i => i !== open);
+    set({ locked: nextLocked, manualOpened, placements: arrangeFromPicked(new Set(nextLocked)) });
+  });
   el.querySelector('#copyList')?.addEventListener('click', () => {
     const lines = state.placements.map(p => `${p.step}. ${p.item.name}`);
     copy(lines.join('\n') || '暂无排布');
   });
   const nextBtn = el.querySelector('#nextEvent');
-  if (nextBtn) nextBtn.addEventListener('click', () => { if (state.eventIndex >= state.eventCount) return; render(); });
+  if (nextBtn) nextBtn.addEventListener('click', () => {
+    if (state.eventIndex >= state.eventCount) return;
+    const events = state.events.slice();
+    if (!events[state.eventIndex]) events[state.eventIndex] = { i: state.eventIndex, artifacts: [], shen: [], skipped: true };
+    set({ events, eventIndex: state.eventIndex + 1 });
+  });
   renderStepsBox(el);
 }
 function renderStepsBox(el) {
